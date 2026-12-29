@@ -163,7 +163,8 @@ for needle in [
     "Inner Pathway Counselling",
     "Certificate in Online and Telephone Counselling",
     "A Therapeutic Focus on Risk When Working with Sexual Harm and its Consequences",
-    "BACP Individual Member",
+    "BACP Registered Member MBACP",
+    "Register no. 423482",
     "The F.L.O.A.T Framework",
     "The Inner Pathway Reflective Journal",
     "£50",
@@ -172,6 +173,11 @@ for needle in [
 ]:
     if needle not in index:
         errors.append(f"index.html: missing required content: {needle}")
+
+for page in [ROOT / "index.html", ROOT / "legal.html"]:
+    source = page.read_text(encoding="utf-8")
+    if "Individual Member" in source or "Registered Member" not in source or "423482" not in source:
+        errors.append(f"{page.name}: current BACP registered status and register number required")
 
 robots = (ROOT / "robots.txt").read_text(encoding="utf-8") if (ROOT / "robots.txt").exists() else ""
 if "Allow: /" not in robots or "Disallow: /" in robots:

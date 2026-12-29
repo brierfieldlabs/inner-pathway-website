@@ -18,13 +18,13 @@ The public staging site contains a draft banner and blocks indexing (`noindex,no
 Read [AGENTS.md](AGENTS.md) for the **authoritative edit, preview, approval, publication and rollback workflow**.
 
 - Normal updates are submitted through a short-lived branch and PR to **`staging`**, with validation before merging.
-- After source `staging` changes, Hamblett **CT140** runs `inner-pathway-preview-sync.timer` every 10 minutes. `/usr/local/sbin/inner-pathway-preview-sync` builds and pushes the preview into `brierfieldlabs/inner-pathway-staging`; that repository's GitHub Pages publishes the public staging URL.
+- After source `staging` changes, the dedicated Brierfield **CT141** GitHub Actions runner validates and publishes the preview into `brierfieldlabs/inner-pathway-staging`; that repository's GitHub Pages publishes the public staging URL.
 - Verify publication by comparing the source branch commit with the generated repository's `README.md` **Source commit**, checking its GitHub Pages deployment and inspecting the public staging URL.
-- The separate isolated **CT146 local preview** is not the public GitHub Pages staging website.
+- The separate isolated Hamblett **CT146 local preview** is not the public GitHub Pages staging website.
 - Only explicit approval from Debi or Darren permits a **scoped** publication PR into `main`. Unapproved staging changes must remain out of production.
 - The source `.github/workflows/pages.yml` validates both source branches, but deploys **production only from `main`** after validation. A push to `staging` does not deploy production.
 
-Development Git work is carried out on Hamblett CT140, with GitHub Actions using Hamblett self-hosted runners, not Darren's laptop.
+Development Git work is carried out on Brierfield CT140; the dedicated Brierfield CT141 runner validates staging and main and publishes each to its own destination. The former Hamblett CT140 preview timer and Hamblett runner are retired; keep them disabled on recovery. No change to DNS or production approval.
 
 Local validation:
 
