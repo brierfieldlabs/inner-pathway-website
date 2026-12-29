@@ -2,7 +2,7 @@
 """Create the production-only GitHub Pages artifact.
 
 The /staging tree must never be included in a production Pages deployment.
-Staging is published independently from the staging branch by CT146 at Hamblett.
+Staging is published independently from the staging branch by the Brierfield CT141 preview workflow.
 """
 from __future__ import annotations
 
