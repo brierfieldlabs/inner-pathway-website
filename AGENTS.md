@@ -14,10 +14,10 @@ This repository is the **authoritative source** for the Inner Pathway Counsellin
 - `staging` is the source branch for testing and review.
 - `main` is the approved production source for **https://innerpathway.co.uk/**.
 - **https://staging.innerpathway.co.uk/** is published from the separate generated repository `brierfieldlabs/inner-pathway-staging` (`main`). **Do not edit this generated repository directly.**
-- Hamblett CT140 runs `inner-pathway-preview-sync.timer` every 10 minutes. Its `/usr/local/sbin/inner-pathway-preview-sync` job validates the source `staging` branch, builds a non-indexable preview, and pushes it to the generated repository. GitHub Pages then publishes that repository.
-- Hamblett CT146 also runs an isolated *local* preview. It is **not** the public GitHub Pages preview and does not replace the CT140 publishing process.
+- Brierfield CT141 runs the repo-scoped GitHub Actions validation and generated preview publisher. A validated push to source `staging` builds a non-indexable preview using `scripts/build-preview.py` and pushes only the generated repository via its own deploy key. GitHub Pages then publishes that repository.
+- Hamblett CT146 previously ran an isolated *local* preview. It is **not** the public GitHub Pages preview and does not replace the CT140 publishing process.
 - The public preview has an obvious draft banner, `noindex,nofollow`, and a blocking `robots.txt`. It must never be used as the production Pages source.
-- The source repository's `.github/workflows/pages.yml` validates changes on `main` and `staging`, but **only a successful push to `main` deploys production GitHub Pages**. Pushing to `staging` does not deploy production.
+- The old Hamblett CT140 preview timer and repo-scoped runner must remain disabled when Hamblett recovers. The source repository's `.github/workflows/pages.yml` validates changes on `main` and `staging`, but **only a successful push to `main` deploys production GitHub Pages**. Pushing to `staging` does not deploy production.
 
 ## Normal website change workflow
 
@@ -30,11 +30,11 @@ When Debi or Darren asks to update the website, interpret this as **staging only
 5. Run `python3 scripts/validate-site.py`.
 6. Commit and push the change branch using the connected user's GitHub identity, then open a PR **into the source repository's `staging` branch**.
 7. Wait for the required `Validate static site` check; fix any failures. When green, squash-merge the PR into `staging` and delete the temporary branch.
-8. Allow the CT140 synchronisation cycle (up to 10 minutes) and GitHub Pages deployment to complete. Verify the generated repository's `README.md` **Source commit** matches the source `staging` commit; confirm its Pages deployment succeeded.
+8. Allow the Brierfield CT141 staging publication workflow and GitHub Pages deployment to complete. Verify the generated repository's `README.md` **Source commit** matches the source `staging` commit; confirm its Pages deployment succeeded.
 9. Verify the requested change at **https://staging.innerpathway.co.uk/** and give Debi or Darren that link for review. Account for browser caching if GitHub Pages has deployed.
 10. **Do not publish to `main` merely because staging CI or the preview succeeded.**
 
-The generated preview repository is intentionally **read-only for normal website editors**, including Debi. The CT140 synchronisation job has the required publication access. **Never ask to grant `deupton-ip` write access to `inner-pathway-staging` to complete an ordinary edit.** If the preview is stale, diagnose the source `staging` commit, CT140 timer/service, generated repository's source commit and GitHub Pages deployment in that order.
+The generated preview repository is intentionally **read-only for normal website editors**, including Debi. The staging-only Actions publication job has the required scoped deploy key. **Never ask to grant `deupton-ip` write access to `inner-pathway-staging` to complete an ordinary edit.** If the preview is stale, diagnose the source `staging` commit, Brierfield CT141 staging publication workflow, generated repository's source commit and GitHub Pages deployment in that order.
 
 Each staging PR should represent one coherent requested change where practical, to make changes independently reversible.
 
@@ -52,7 +52,7 @@ Only publish if Debi or Darren **explicitly approves the tested change and asks 
 
 ## Reverting staging
 
-For a rollback, identify the staging PR/squash commit, branch from the current source `staging`, revert that change without rewriting history, validate, open a PR into `staging`, and merge once green. Verify the public staging deployment after the CT140 synchronisation and GitHub Pages finish. Never use `reset --hard` or force-push on shared branches.
+For a rollback, identify the staging PR/squash commit, branch from the current source `staging`, revert that change without rewriting history, validate, open a PR into `staging`, and merge once green. Verify the public staging deployment after the Brierfield CT141 publication workflow and GitHub Pages finish. Never use `reset --hard` or force-push on shared branches.
 
 ## Safety rails
 
@@ -63,4 +63,4 @@ For a rollback, identify the staging PR/squash commit, branch from the current s
 - Do not change production DNS, custom domains, indexing, mail records, or launch safeguards without explicit instruction.
 - Never publish private client or clinical information in these public repositories.
 - Prefer concise descriptive commit messages, branches and PR titles; no version-number prefixes.
-- All CI runs on the Hamblett self-hosted GitHub Actions runner. Contributors do not need access to Darren's laptop.
+- All CI runs on the dedicated Brierfield CT141 self-hosted GitHub Actions runner. Contributors do not need access to Darren's laptop.

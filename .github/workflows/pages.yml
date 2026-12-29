@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 # Only an explicit main-branch push may publish to the production GitHub Pages site.
-# Staging pushes run validations, while CT146 deploys an independent local preview.
+# Staging pushes validate and publish only to the generated preview repository.
 concurrency:
   group: inner-pathway-website-pages
   cancel-in-progress: false
@@ -19,7 +19,8 @@ concurrency:
 jobs:
   validate:
     name: Validate static site
-    runs-on: [self-hosted, Linux, X64, hamblett, normal-ci, github]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Linux, X64, brierfield, normal-ci, github, inner-pathway-website]
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -30,11 +31,18 @@ jobs:
       - name: Check no staging-to-production deployment path
         run: python3 scripts/check-deployment-isolation.py
 
+      - name: Validate generated preview
+        shell: bash
+        run: |
+          preview=$(mktemp -d)
+          trap 'rm -rf "$preview"' EXIT
+          python3 scripts/build-preview.py --source . --output "$preview" --commit "$(git rev-parse HEAD)"
+
   deploy:
     name: Deploy production-only GitHub Pages
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: validate
-    runs-on: [self-hosted, Linux, X64, hamblett, normal-ci, github]
+    runs-on: [self-hosted, Linux, X64, brierfield, normal-ci, github, inner-pathway-website]
     permissions:
       contents: read
       pages: write
@@ -66,3 +74,46 @@ jobs:
       - name: Deploy production
         id: deployment
         uses: actions/deploy-pages@v5
+
+  preview:
+    name: Publish generated staging preview
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    needs: validate
+    runs-on: [self-hosted, Linux, X64, brierfield, normal-ci, github, inner-pathway-website]
+    permissions:
+      contents: read
+    steps:
+      - name: Check out staging source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Publish staging-only output
+        shell: bash
+        env:
+          PREVIEW_DEPLOY_KEY: ${{ secrets.INNER_PATHWAY_PREVIEW_DEPLOY_KEY }}
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          umask 077
+          printf '%s\n' "$PREVIEW_DEPLOY_KEY" > "$temp/key"
+          unset PREVIEW_DEPLOY_KEY
+          printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$temp/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $temp/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$temp/known_hosts -o StrictHostKeyChecking=yes"
+          python3 scripts/build-preview.py --source . --output "$temp/site" --commit "$SOURCE_COMMIT"
+          git clone --depth=1 --branch main git@github.com:brierfieldlabs/inner-pathway-staging.git "$temp/repo"
+          cd "$temp/repo"
+          git rm -r --ignore-unmatch -- .
+          cp -a "$temp/site/." .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Preview already current"
+            exit 0
+          fi
+          actual=$(git ls-remote https://github.com/brierfieldlabs/inner-pathway-website.git refs/heads/staging | cut -f1)
+          test "$actual" = "$SOURCE_COMMIT" || { echo "Staging moved; newer run will publish"; exit 0; }
+          git -c user.name='Brierfield Labs' -c user.email='75955117+brierfieldlabs@users.noreply.github.com' commit -m "Sync public preview from staging"
+          git push origin HEAD:main
