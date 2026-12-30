@@ -167,7 +167,7 @@ for needle in [
     "Register no. 423482",
     "The F.L.O.A.T Framework",
     "The Inner Pathway Reflective Journal",
-    "£50",
+    "£40",
     "A limited number of reduced-fee spaces are available.",
     "debi@innerpathway.co.uk",
 ]:
